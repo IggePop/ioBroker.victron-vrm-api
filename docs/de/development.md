@@ -68,3 +68,15 @@ die News der nächsten Version direkt vor dem Release von Hand schreiben:
 `NEXT` selbst nicht committen: Das Schema von `io-package.json` erlaubt dort nur Versionsnummern, sonst schlagen die
 Package-Tests fehl. Das Release-Skript schreibt `io-package.json` mit 2 Leerzeichen Einrückung; die Datei nicht mit
 Prettier formatieren, sonst enthält der nächste Diff Hunderte geänderte Zeilen.
+
+## Dependabot
+
+Dependabot schlägt monatlich Updates vor. Der Workflow `dependabot-auto-merge.yml` mergt einen Dependabot-PR
+automatisch, sobald `Test and Release` dafür erfolgreich war, wenn jede aktualisierte Abhängigkeit die Regeln erfüllt:
+direkte Produktions-Abhängigkeiten mit Patch-Update, Entwicklungs- und indirekte Abhängigkeiten mit Patch- oder
+Minor-Update. Major-Updates (bei 0.x auch Minor-Updates) bleiben offen und werden von Hand gemergt. Die Regeln stehen
+in `.github/scripts/auto-merge-policy.js`, das Log des Workflows zeigt die Entscheidung pro Abhängigkeit.
+
+Der Workflow braucht das Secret `AUTO_MERGE_TOKEN`, sowohl als Actions- als auch als Dependabot-Secret: ein Personal
+Access Token mit den Rechten „Contents“ und „Pull requests“ (Lesen und Schreiben). Ein Merge mit dem
+Standard-`GITHUB_TOKEN` würde die Workflows auf `main` nicht starten.

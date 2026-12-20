@@ -1,27 +1,72 @@
-# Automatically merge Dependabot PRs when version comparison is within the range
-# that is configured in .github/auto-merge.yml
+# Merges Dependabot pull requests automatically once "Test and Release" has passed for them.
+# Which updates qualify is decided in .github/scripts/auto-merge-policy.js:
+# direct production dependencies: patch; development and indirect dependencies: patch and minor; never major.
+#
+# Runs on workflow_run, i.e. with the workflow and script of the default branch. The code of the
+# pull request is never checked out or executed here.
 
 name: Auto-Merge Dependabot PRs
 
 on:
-  # WARNING: This needs to be run in the PR base, DO NOT build untrusted code in this action
-  # details under https://github.blog/changelog/2021-02-19-github-actions-workflows-triggered-by-dependabot-prs-will-run-with-read-only-permissions/
-  pull_request_target:
+    workflow_run:
+        workflows: ["Test and Release"]
+        types: [completed]
+
+permissions: {}
 
 jobs:
-  auto-merge:
-    if: github.actor == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+    auto-merge:
+        if: >-
+            github.event.workflow_run.event == 'pull_request' &&
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.actor.login == 'dependabot[bot]'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout the default branch (policy script only)
+              uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
 
-      - name: Check if PR should be auto-merged
-        uses: ahmadnassri/action-dependabot-auto-merge@v2
-        with:
-          # In order to use this, you need to go to https://github.com/settings/tokens and
-          # create a Personal Access Token with the permission "public_repo".
-          # Enter this token in your repository settings under "Secrets" and name it AUTO_MERGE_TOKEN
-          github-token: ${{ secrets.AUTO_MERGE_TOKEN }}
-          # By default, squash and merge, so Github chooses nice commit messages
-          command: squash and merge
+            - name: Merge if the update qualifies
+              uses: actions/github-script@v7
+              with:
+                  # Personal access token (secret AUTO_MERGE_TOKEN, as Actions and as Dependabot secret):
+                  # a merge with the default GITHUB_TOKEN would not start the workflows on main
+                  github-token: ${{ secrets.AUTO_MERGE_TOKEN }}
+                  script: |
+                      const { decide } = require("./.github/scripts/auto-merge-policy.js");
+                      const run = context.payload.workflow_run;
+                      const { owner, repo } = context.repo;
+
+                      const [ref] = run.pull_requests;
+                      if (!ref) {
+                        core.info("The run belongs to no pull request of this repository.");
+                        return;
+                      }
+                      const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: ref.number });
+                      if (pr.user.login !== "dependabot[bot]" || pr.state !== "open") {
+                        core.info(`#${pr.number} is not an open Dependabot pull request.`);
+                        return;
+                      }
+                      if (pr.head.sha !== run.head_sha) {
+                        core.info(`#${pr.number} has new commits since the tested one, waiting for their tests.`);
+                        return;
+                      }
+
+                      const { data: commit } = await github.rest.git.getCommit({ owner, repo, commit_sha: run.head_sha });
+                      const result = decide({ title: pr.title, body: pr.body, commitMessage: commit.message });
+                      core.info(`#${pr.number} ${pr.title}\n  ${result.reasons.join("\n  ")}`);
+                      if (!result.merge) {
+                        core.notice(`#${pr.number} is not merged automatically, merge it by hand.`);
+                        return;
+                      }
+
+                      // sha: refuses the merge if the pull request changed after the tested commit
+                      await github.rest.pulls.merge({
+                        owner,
+                        repo,
+                        pull_number: pr.number,
+                        sha: run.head_sha,
+                        merge_method: "squash",
+                      });
+                      core.notice(`#${pr.number} merged.`);

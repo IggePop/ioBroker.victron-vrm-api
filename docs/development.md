@@ -63,3 +63,15 @@ So write the news of the next version by hand right before the release:
 Do not commit `NEXT` itself: the schema of `io-package.json` only allows version numbers there, so the package tests
 fail. The release script writes `io-package.json` with an indentation of 2 spaces; do not format it with Prettier,
 otherwise the next diff contains hundreds of changed lines.
+
+## Dependabot
+
+Dependabot proposes updates monthly. The workflow `dependabot-auto-merge.yml` merges a Dependabot pull request
+automatically once `Test and Release` has passed for it, if every updated dependency qualifies: direct production
+dependencies with a patch update, development and indirect dependencies with a patch or minor update. Major updates
+(in 0.x also minor ones) stay open and are merged by hand. The rules are in `.github/scripts/auto-merge-policy.js`,
+the log of the workflow lists the decision per dependency.
+
+The workflow needs the secret `AUTO_MERGE_TOKEN`, both as Actions secret and as Dependabot secret: a personal access
+token with the permissions "Contents" and "Pull requests" (read and write). A merge with the default `GITHUB_TOKEN`
+would not start the workflows on `main`.
