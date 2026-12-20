@@ -54,8 +54,7 @@ function splitDeviceId(id) {
   return { key, rest: rest.join(".") };
 }
 function textOf(name) {
-  var _a;
-  return typeof name === "string" ? name : (_a = name == null ? void 0 : name.en) != null ? _a : "";
+  return typeof name === "string" ? name : name?.en ?? "";
 }
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
@@ -104,11 +103,10 @@ class VictronVrmApi extends utils.Adapter {
    * Is called when databases are connected and adapter received configuration.
    */
   async onReady() {
-    var _a;
     this.states = new import_state_manager.StateManager(this);
     this.filter = (0, import_filter.createFilter)(this.config.exclude);
     await this.setState("info.connection", false, true);
-    const token = ((_a = this.config.token) != null ? _a : "").trim();
+    const token = (this.config.token ?? "").trim();
     if (!token) {
       this.log.warn("No VRM access token configured. Please create one in VRM (Preferences \u2192 Integrations).");
       return;
@@ -192,8 +190,7 @@ class VictronVrmApi extends utils.Adapter {
     }
   }
   filterInstallations(all) {
-    var _a;
-    const selected = ((_a = this.config.sites) != null ? _a : []).map(String).filter((id) => id !== "");
+    const selected = (this.config.sites ?? []).map(String).filter((id) => id !== "");
     if (selected.length === 0) {
       return all;
     }
@@ -205,7 +202,6 @@ class VictronVrmApi extends utils.Adapter {
     return found;
   }
   async createInstallationObjects(site) {
-    var _a;
     const prefix = String(site.idSite);
     await this.states.ensureDevice(prefix, site.name, { idSite: site.idSite, identifier: site.identifier });
     await this.states.ensureChannel(`${prefix}.info`, "Information");
@@ -215,7 +211,7 @@ class VictronVrmApi extends utils.Adapter {
       type: "string",
       role: "text"
     });
-    await this.states.setValue(`${prefix}.info.timezone`, (_a = site.timezone) != null ? _a : null, {
+    await this.states.setValue(`${prefix}.info.timezone`, site.timezone ?? null, {
       name: "Timezone",
       type: "string",
       role: "text"
@@ -254,12 +250,11 @@ class VictronVrmApi extends utils.Adapter {
     this.diagnosticsPoller.start();
   }
   stopPolling() {
-    var _a, _b, _c, _d, _e;
-    (_a = this.diagnosticsPoller) == null ? void 0 : _a.stop();
-    (_b = this.overviewPoller) == null ? void 0 : _b.stop();
-    (_c = this.energyPoller) == null ? void 0 : _c.stop();
-    (_d = this.forecastPoller) == null ? void 0 : _d.stop();
-    (_e = this.alarmsPoller) == null ? void 0 : _e.stop();
+    this.diagnosticsPoller?.stop();
+    this.overviewPoller?.stop();
+    this.energyPoller?.stop();
+    this.forecastPoller?.stop();
+    this.alarmsPoller?.stop();
   }
   /**
    * Fetches the diagnostics of all installations.
@@ -287,7 +282,7 @@ class VictronVrmApi extends utils.Adapter {
           await this.notifyTokenInvalid(error.message);
           return;
         }
-        firstError != null ? firstError : firstError = error instanceof Error ? error : new Error(errorMessage(error));
+        firstError ??= error instanceof Error ? error : new Error(errorMessage(error));
         this.logSiteError(site, error);
       }
     }
@@ -317,7 +312,7 @@ class VictronVrmApi extends utils.Adapter {
       const ids = Object.keys(objects).filter((id) => id.startsWith(prefix)).map((id) => id.slice(prefix.length));
       const excluded = (id) => {
         const obj = objects[`${prefix}${id}`];
-        if ((obj == null ? void 0 : obj.type) !== "state") {
+        if (obj?.type !== "state") {
           return false;
         }
         const { key, rest } = splitDeviceId(id.slice(id.indexOf(".") + 1));
@@ -460,7 +455,7 @@ class VictronVrmApi extends utils.Adapter {
     const mapped = (0, import_alarms.mapAlarms)(records);
     if (this.config.notifyAlarms !== false && mapped.active.length) {
       const previous = await this.getStateAsync(`${prefix}.alarms.activeList`);
-      const added = (0, import_notifications.newAlarms)(previous == null ? void 0 : previous.val, mapped.active);
+      const added = (0, import_notifications.newAlarms)(previous?.val, mapped.active);
       if (added.length) {
         await this.notify("alarmActive", `${site.name}: ${added.map(import_alarms.describeAlarm).join(", ")}`);
       }
@@ -511,10 +506,9 @@ class VictronVrmApi extends utils.Adapter {
     errors.set(site.idSite, message);
   }
   async processDiagnostics(site, records) {
-    var _a, _b;
     const prefix = String(site.idSite);
     const mapped = (0, import_diagnostics.mapDiagnostics)(records);
-    const lastTimestamp = (_a = mapped.lastTimestamp) != null ? _a : site.last_timestamp ? site.last_timestamp * 1e3 : null;
+    const lastTimestamp = mapped.lastTimestamp ?? (site.last_timestamp ? site.last_timestamp * 1e3 : null);
     const staleAfter = clamp(this.config.staleMinutes, 1, 10080, 30) * MINUTE;
     const stale = lastTimestamp === null || Date.now() - lastTimestamp > staleAfter;
     if (stale) {
@@ -525,18 +519,18 @@ class VictronVrmApi extends utils.Adapter {
     const q = stale ? import_state_manager.QUALITY_STALE : import_state_manager.QUALITY_GOOD;
     const labels = this.deviceLabels.get(site.idSite);
     const channels = mapped.channels.filter(
-      (channel) => !this.filter.excludesDevice(splitDeviceId(channel.id).key, labels == null ? void 0 : labels.get(channel.id))
+      (channel) => !this.filter.excludesDevice(splitDeviceId(channel.id).key, labels?.get(channel.id))
     );
     if (mapped.channels.length) {
       this.currentDiagnostics.set(site.idSite, new Set(channels.map((channel) => channel.id)));
     }
     const included = (state) => {
       const { key, rest } = splitDeviceId(state.id);
-      return !this.filter.excludesDevice(key, labels == null ? void 0 : labels.get(`diagnostics.${key}`)) && !this.filter.excludesValue(key, rest, textOf(state.common.name));
+      return !this.filter.excludesDevice(key, labels?.get(`diagnostics.${key}`)) && !this.filter.excludesValue(key, rest, textOf(state.common.name));
     };
     await this.states.ensureChannel(`${prefix}.diagnostics`, "Diagnostics (all values reported by VRM)");
     for (const channel of channels) {
-      await this.states.ensureChannel(`${prefix}.${channel.id}`, (_b = labels == null ? void 0 : labels.get(channel.id)) != null ? _b : channel.name);
+      await this.states.ensureChannel(`${prefix}.${channel.id}`, labels?.get(channel.id) ?? channel.name);
     }
     for (const state of mapped.states.filter(included)) {
       await this.states.setState(prefix, state, q);
@@ -571,7 +565,7 @@ class VictronVrmApi extends utils.Adapter {
     });
     if (this.config.notifyOffline !== false) {
       const previous = await this.getStateAsync(`${prefix}.info.dataStale`);
-      if ((0, import_notifications.becameStale)(previous == null ? void 0 : previous.val, stale)) {
+      if ((0, import_notifications.becameStale)(previous?.val, stale)) {
         const since = lastTimestamp !== null ? ` since ${new Date(lastTimestamp).toLocaleString()}` : "";
         await this.notify("siteOffline", `${site.name}: VRM has received no new data${since}.`);
       }
@@ -588,14 +582,14 @@ class VictronVrmApi extends utils.Adapter {
    * @param obj - Message with command, payload and callback
    */
   async onMessage(obj) {
-    if ((obj == null ? void 0 : obj.command) === "getInstallations") {
+    if (obj?.command === "getInstallations") {
       await this.handleGetInstallations(obj);
-    } else if ((obj == null ? void 0 : obj.command) === "testConnection") {
+    } else if (obj?.command === "testConnection") {
       const result = await this.handleTestConnection(obj.message);
       if (obj.callback) {
         this.sendTo(obj.from, obj.command, result, obj.callback);
       }
-    } else if ((obj == null ? void 0 : obj.command) === "get") {
+    } else if (obj?.command === "get") {
       const result = await this.handleScriptRequest(obj.message);
       if (obj.callback) {
         this.sendTo(obj.from, obj.command, result, obj.callback);
@@ -635,7 +629,7 @@ class VictronVrmApi extends utils.Adapter {
    * @param message - { token }
    */
   async handleTestConnection(message) {
-    const token = ((message == null ? void 0 : message.token) || this.config.token || "").trim();
+    const token = (message?.token || this.config.token || "").trim();
     if (!token) {
       return { error: "Please enter an access token first" };
     }
@@ -655,8 +649,7 @@ class VictronVrmApi extends utils.Adapter {
     }
   }
   async handleGetInstallations(obj) {
-    var _a;
-    const message = (_a = obj.message) != null ? _a : {};
+    const message = obj.message ?? {};
     const token = (message.token || this.config.token || "").trim();
     let result;
     if (!token) {
@@ -682,13 +675,12 @@ class VictronVrmApi extends utils.Adapter {
    * @param callback - Callback function
    */
   onUnload(callback) {
-    var _a;
     try {
       this.stopPolling();
       if (this.initTimer) {
         this.clearTimeout(this.initTimer);
       }
-      (_a = this.client) == null ? void 0 : _a.abortAll();
+      this.client?.abortAll();
       callback();
     } catch (error) {
       this.log.error(`Error during unloading: ${error.message}`);

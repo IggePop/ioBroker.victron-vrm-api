@@ -29,29 +29,26 @@ function toMillis(value) {
   return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? seconds * 1e3 : null;
 }
 function text(value) {
-  const trimmed = (value != null ? value : "").trim();
+  const trimmed = (value ?? "").trim();
   return trimmed === "" ? null : trimmed;
 }
 function deviceLabel(device) {
-  var _a, _b, _c;
-  return (_c = (_b = (_a = text(device.customName)) != null ? _a : text(device.froniusDeviceType)) != null ? _b : text(device.productName)) != null ? _c : device.name;
+  return text(device.customName) ?? text(device.froniusDeviceType) ?? text(device.productName) ?? device.name;
 }
 function channelLabel(device) {
-  var _a;
-  return `${deviceLabel(device)} (${device.name} ${(_a = device.instance) != null ? _a : 0})`;
+  return `${deviceLabel(device)} (${device.name} ${device.instance ?? 0})`;
 }
 function mapOverview(devices) {
-  var _a, _b;
   const channels = [];
   const states = [];
   const labels = /* @__PURE__ */ new Map();
   for (const device of devices) {
-    if (!(device == null ? void 0 : device.name)) {
+    if (!device?.name) {
       continue;
     }
     const id = `devices.${(0, import_diagnostics.deviceKey)(device.name, device.instance)}`;
     channels.push({ id, name: channelLabel(device) });
-    labels.set((0, import_diagnostics.channelId)({ Device: device.name, instance: (_a = device.instance) != null ? _a : 0 }), channelLabel(device));
+    labels.set((0, import_diagnostics.channelId)({ Device: device.name, instance: device.instance ?? 0 }), channelLabel(device));
     const add = (key, value, common) => {
       states.push({ id: `${id}.${key}`, common: { read: true, write: false, ...common }, value });
     };
@@ -70,7 +67,7 @@ function mapOverview(devices) {
       type: "number",
       role: "value.time"
     });
-    add("instance", (_b = device.instance) != null ? _b : 0, { name: "Instance", type: "number", role: "value" });
+    add("instance", device.instance ?? 0, { name: "Instance", type: "number", role: "value" });
     if (device.froniusDeviceType !== void 0) {
       add("model", text(device.froniusDeviceType), { name: "Model", type: "string", role: "text" });
     }

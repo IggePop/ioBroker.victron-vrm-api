@@ -48,7 +48,6 @@ function round(value, digits) {
   return Math.round(value * factor) / factor;
 }
 function mapForecast(records, now, timeZone) {
-  var _a;
   const dayOf = dayKeyFormatter(timeZone);
   const today = dayOf(now);
   const tomorrow = dayOf(now + 24 * HOUR);
@@ -73,7 +72,7 @@ function mapForecast(records, now, timeZone) {
     write: false
   });
   for (const series of SERIES) {
-    const points = records == null ? void 0 : records[series.code];
+    const points = records?.[series.code];
     if (!Array.isArray(points) || points.length === 0) {
       continue;
     }
@@ -98,7 +97,7 @@ function mapForecast(records, now, timeZone) {
         currentWh = wh;
       }
       if (day === today || day === tomorrow) {
-        const entry = (_a = hourly.get(ts)) != null ? _a : { ts };
+        const entry = hourly.get(ts) ?? { ts };
         entry[series.id] = Math.round(wh);
         hourly.set(ts, entry);
       }

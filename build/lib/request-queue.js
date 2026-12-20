@@ -28,6 +28,7 @@ class RequestQueue {
   constructor(minInterval = 500) {
     this.minInterval = minInterval;
   }
+  minInterval;
   entries = [];
   running = false;
   lastStart = 0;

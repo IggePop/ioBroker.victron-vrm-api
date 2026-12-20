@@ -68,17 +68,16 @@ function guessRole(unit, description, type) {
   return unit && UNIT_ROLES[unit] || "value";
 }
 function stateType(record) {
-  var _a, _b, _c;
   if (typeof record.rawValue === "number") {
     return "number";
   }
-  if ((_a = record.dataAttributeEnumValues) == null ? void 0 : _a.length) {
+  if (record.dataAttributeEnumValues?.length) {
     return "number";
   }
   if (typeof record.rawValue === "string") {
-    return record.rawValue.trim() !== "" && !isNaN(Number(record.rawValue)) && !/%s/.test((_b = record.formatWithUnit) != null ? _b : "") ? "number" : "string";
+    return record.rawValue.trim() !== "" && !isNaN(Number(record.rawValue)) && !/%s/.test(record.formatWithUnit ?? "") ? "number" : "string";
   }
-  return /%s/.test((_c = record.formatWithUnit) != null ? _c : "") ? "string" : "number";
+  return /%s/.test(record.formatWithUnit ?? "") ? "string" : "number";
 }
 function convertValue(raw, type) {
   if (raw === null || raw === void 0) {
@@ -94,10 +93,9 @@ function channelId(record) {
   return `diagnostics.${deviceKey(record.Device, record.instance)}`;
 }
 function deviceKey(device, instance) {
-  return `${sanitizeId(device).toLowerCase()}_${instance != null ? instance : 0}`;
+  return `${sanitizeId(device).toLowerCase()}_${instance ?? 0}`;
 }
 function mapDiagnostics(records) {
-  var _a, _b;
   const channels = /* @__PURE__ */ new Map();
   const states = [];
   const usedIds = /* @__PURE__ */ new Set();
@@ -120,14 +118,14 @@ function mapDiagnostics(records) {
     const common = {
       name: record.description || record.code,
       type,
-      role: guessRole(unit, (_a = record.description) != null ? _a : "", type),
+      role: guessRole(unit, record.description ?? "", type),
       read: true,
       write: false
     };
     if (unit && type === "number") {
       common.unit = unit;
     }
-    if ((_b = record.dataAttributeEnumValues) == null ? void 0 : _b.length) {
+    if (record.dataAttributeEnumValues?.length) {
       common.states = Object.fromEntries(record.dataAttributeEnumValues.map((e) => [e.valueEnum, e.nameEnum]));
     }
     states.push({

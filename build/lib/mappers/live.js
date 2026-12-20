@@ -177,7 +177,6 @@ const TIME_TO_GO_SOURCES = [
   { service: "battery", paths: ["/TimeToGo"] }
 ];
 function timeToGo(records) {
-  var _a, _b;
   for (const source of TIME_TO_GO_SOURCES) {
     const record = records.find(
       (r) => r.dbusServiceType === source.service && r.dbusPath !== void 0 && source.paths.includes(r.dbusPath)
@@ -189,14 +188,13 @@ function timeToGo(records) {
     if (record.rawValue === null || record.rawValue === "" || isNaN(raw)) {
       return { hours: null, ts: (0, import_diagnostics.recordTs)(record) };
     }
-    const unit = (_b = ((_a = record.formatWithUnit) != null ? _a : "").trim().split(/\s+/).pop()) != null ? _b : "";
+    const unit = (record.formatWithUnit ?? "").trim().split(/\s+/).pop() ?? "";
     const hours = unit === "h" ? raw : unit === "min" ? raw / 60 : raw / 3600;
     return { hours: Math.round(hours * 100) / 100, ts: (0, import_diagnostics.recordTs)(record) };
   }
   return void 0;
 }
 function mapLive(records) {
-  var _a, _b, _c, _d, _e, _f;
   const result = [];
   const values = {};
   for (const def of LIVE_DEFINITIONS) {
@@ -229,8 +227,8 @@ function mapLive(records) {
         read: true,
         write: false
       },
-      value: Math.round((((_b = (_a = values.pvDcPower) == null ? void 0 : _a.sum) != null ? _b : 0) + ((_d = (_c = values.pvAcPower) == null ? void 0 : _c.sum) != null ? _d : 0)) * 100) / 100,
-      ts: (0, import_diagnostics.newestTs)([(_e = values.pvDcPower) == null ? void 0 : _e.ts, (_f = values.pvAcPower) == null ? void 0 : _f.ts])
+      value: Math.round(((values.pvDcPower?.sum ?? 0) + (values.pvAcPower?.sum ?? 0)) * 100) / 100,
+      ts: (0, import_diagnostics.newestTs)([values.pvDcPower?.ts, values.pvAcPower?.ts])
     });
   }
   const ttg = timeToGo(records);
@@ -273,13 +271,12 @@ function numberOf(record) {
   return isNaN(value) ? null : value;
 }
 function mapTanks(records) {
-  var _a, _b, _c;
   const byInstance = /* @__PURE__ */ new Map();
   for (const record of records) {
     if (record.dbusServiceType !== "tank" || !record.dbusPath) {
       continue;
     }
-    const paths = (_a = byInstance.get(record.instance)) != null ? _a : /* @__PURE__ */ new Map();
+    const paths = byInstance.get(record.instance) ?? /* @__PURE__ */ new Map();
     paths.set(record.dbusPath, record);
     byInstance.set(record.instance, paths);
   }
@@ -293,7 +290,7 @@ function mapTanks(records) {
       continue;
     }
     const fluidType = numberOf(fluid);
-    const fluidNames = ((_b = fluid == null ? void 0 : fluid.dataAttributeEnumValues) == null ? void 0 : _b.length) ? Object.fromEntries(fluid.dataAttributeEnumValues.map((e) => [e.valueEnum, e.nameEnum])) : FLUID_TYPES;
+    const fluidNames = fluid?.dataAttributeEnumValues?.length ? Object.fromEntries(fluid.dataAttributeEnumValues.map((e) => [e.valueEnum, e.nameEnum])) : FLUID_TYPES;
     const fluidName = fluidType !== null ? fluidNames[fluidType] : void 0;
     const folder = `live.tanks.tank_${instance}`;
     channels.push({ id: folder, name: fluidName ? `Tank ${instance} (${fluidName})` : `Tank ${instance}` });
@@ -316,7 +313,7 @@ function mapTanks(records) {
     if (remaining) {
       states.push({
         id: `${folder}.remaining`,
-        common: common("Remaining volume", "value.fill", (_c = (0, import_diagnostics.parseUnit)(remaining.formatWithUnit)) != null ? _c : "m\xB3"),
+        common: common("Remaining volume", "value.fill", (0, import_diagnostics.parseUnit)(remaining.formatWithUnit) ?? "m\xB3"),
         value: numberOf(remaining),
         ts: (0, import_diagnostics.recordTs)(remaining)
       });

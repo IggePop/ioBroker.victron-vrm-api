@@ -32,18 +32,16 @@ const QUANTITY_UNITS = {
   energy: { units: ["kWh", "Wh"], role: "value.energy" }
 };
 function detectPhase(record) {
-  var _a, _b;
-  const fromName = /\bL([123])\b/.exec((_a = record.description) != null ? _a : "");
+  const fromName = /\bL([123])\b/.exec(record.description ?? "");
   if (fromName) {
     return Number(fromName[1]);
   }
-  const fromPath = /\/L([123])(?:\/|$)/.exec((_b = record.dbusPath) != null ? _b : "");
+  const fromPath = /\/L([123])(?:\/|$)/.exec(record.dbusPath ?? "");
   return fromPath ? Number(fromPath[1]) : void 0;
 }
 function detectQuantity(record) {
-  var _a;
   const unit = (0, import_diagnostics.parseUnit)(record.formatWithUnit);
-  const fromName = /\b(power|current|energy)\b/i.exec((_a = record.description) != null ? _a : "");
+  const fromName = /\b(power|current|energy)\b/i.exec(record.description ?? "");
   if (fromName) {
     const quantity = fromName[1].toLowerCase();
     return unit && QUANTITY_UNITS[quantity].units.includes(unit) ? quantity : void 0;
@@ -51,8 +49,7 @@ function detectQuantity(record) {
   return Object.keys(QUANTITY_UNITS).find((q) => unit && QUANTITY_UNITS[q].units.includes(unit));
 }
 function isLimitOrSetpoint(record) {
-  var _a, _b;
-  return /\b(set\s*point|setpoint|limit|max|maximum|min|minimum)\b/i.test((_a = record.description) != null ? _a : "") || /setpoint|limit|\/max|\/min/i.test((_b = record.dbusPath) != null ? _b : "");
+  return /\b(set\s*point|setpoint|limit|max|maximum|min|minimum)\b/i.test(record.description ?? "") || /setpoint|limit|\/max|\/min/i.test(record.dbusPath ?? "");
 }
 function stripPhase(name) {
   let result = name.replace(/\bL[123]\b/, " ");

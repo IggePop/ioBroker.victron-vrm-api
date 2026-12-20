@@ -25,11 +25,10 @@ __export(alarms_exports, {
 module.exports = __toCommonJS(alarms_exports);
 const ALARM_LOG_COUNT = 25;
 function toEntry(record) {
-  var _a, _b, _c;
-  const device = ((_a = record.customName) == null ? void 0 : _a.trim()) || record.device || "Unknown device";
-  const description = (_b = record.description) != null ? _b : "";
-  const level = ((_c = record.nameEnum) == null ? void 0 : _c.trim()) || null;
-  const text = (level == null ? void 0 : level.startsWith(description)) ? level : level ? `${description} (${level})` : description;
+  const device = record.customName?.trim() || record.device || "Unknown device";
+  const description = record.description ?? "";
+  const level = record.nameEnum?.trim() || null;
+  const text = level?.startsWith(description) ? level : level ? `${description} (${level})` : description;
   const cleared = record.cleared ? record.cleared * 1e3 : null;
   return {
     device,
@@ -45,7 +44,6 @@ function describeAlarm(entry) {
   return `${entry.device}: ${entry.text}`;
 }
 function mapAlarms(records) {
-  var _a, _b;
   const entries = records.map(toEntry).sort((a, b) => b.started - a.started);
   const active = entries.filter((entry) => entry.active);
   const last = entries[0];
@@ -75,12 +73,12 @@ function mapAlarms(records) {
         type: "string",
         role: "text"
       }),
-      state("lastStarted", (_a = last == null ? void 0 : last.started) != null ? _a : null, {
+      state("lastStarted", last?.started ?? null, {
         name: "Start of the newest alarm",
         type: "number",
         role: "date"
       }),
-      state("lastCleared", (_b = last == null ? void 0 : last.cleared) != null ? _b : null, {
+      state("lastCleared", last?.cleared ?? null, {
         name: "End of the newest alarm (empty while active)",
         type: "number",
         role: "date"

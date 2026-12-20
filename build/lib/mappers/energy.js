@@ -66,11 +66,7 @@ function ratio(part, total) {
   return Math.round(Math.min(100, Math.max(0, percent)) * 10) / 10;
 }
 function mapEnergy(records) {
-  var _a;
-  const periods = Object.keys(ENERGY_PERIODS).filter((p) => {
-    var _a2;
-    return (_a2 = records == null ? void 0 : records[p]) == null ? void 0 : _a2.totals;
-  });
+  const periods = Object.keys(ENERGY_PERIODS).filter((p) => records?.[p]?.totals);
   const valueOf = (period, flow) => {
     const raw = records[period].totals[FLOWS[flow].code];
     return typeof raw === "number" && Number.isFinite(raw) ? raw : void 0;
@@ -94,16 +90,10 @@ function mapEnergy(records) {
       if (total.optional && !total.flows.some((flow2) => existing.has(flow2))) {
         continue;
       }
-      const sum = total.flows.reduce((acc, flow2) => {
-        var _a2;
-        return acc + ((_a2 = valueOf(period, flow2)) != null ? _a2 : 0);
-      }, 0);
+      const sum = total.flows.reduce((acc, flow2) => acc + (valueOf(period, flow2) ?? 0), 0);
       states.push({ id: `energy.${period}.${total.id}`, common: common(total.name), value: round(sum) });
     }
-    const flow = (name) => {
-      var _a2;
-      return (_a2 = valueOf(period, name)) != null ? _a2 : 0;
-    };
+    const flow = (name) => valueOf(period, name) ?? 0;
     const consumption = flow("pvToConsumers") + flow("gridToConsumers") + flow("batteryToConsumers") + flow("gensetToConsumers");
     const solarYield = flow("pvToConsumers") + flow("pvToBattery") + flow("pvToGrid");
     const percent = (name) => ({
@@ -131,7 +121,7 @@ function mapEnergy(records) {
         id: `energy.${period}.flows.${flow2}`,
         common: common(FLOWS[flow2].name),
         native: { code: FLOWS[flow2].code },
-        value: round((_a = valueOf(period, flow2)) != null ? _a : 0)
+        value: round(valueOf(period, flow2) ?? 0)
       });
     }
     if (existing.size) {

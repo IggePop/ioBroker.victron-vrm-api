@@ -26,7 +26,7 @@ function toRegExp(pattern) {
   return new RegExp(`^${source}$`, "i");
 }
 function createFilter(text) {
-  const patterns = (text != null ? text : "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("#")).map(toRegExp);
+  const patterns = (text ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("#")).map(toRegExp);
   const matches = (...candidates) => patterns.some((pattern) => candidates.some((candidate) => candidate !== void 0 && pattern.test(candidate)));
   return {
     empty: patterns.length === 0,

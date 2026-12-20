@@ -29,6 +29,7 @@ class StateManager {
   constructor(adapter) {
     this.adapter = adapter;
   }
+  adapter;
   /** Created objects and their last written name; a changed name updates the object again */
   known = /* @__PURE__ */ new Map();
   async ensureDevice(id, name, native = {}) {
@@ -45,12 +46,11 @@ class StateManager {
    * @param q - Quality code, e.g. {@link QUALITY_STALE}; omitted = not set (good)
    */
   async setState(prefix, def, q) {
-    var _a;
     const id = prefix ? `${prefix}.${def.id}` : def.id;
     await this.ensureObject(id, {
       type: "state",
       common: { read: true, write: false, ...def.common },
-      native: (_a = def.native) != null ? _a : {}
+      native: def.native ?? {}
     });
     await this.adapter.setStateChangedAsync(id, {
       val: def.value,
@@ -82,8 +82,7 @@ class StateManager {
     }
   }
   async ensureObject(id, obj) {
-    var _a;
-    const name = JSON.stringify((_a = obj.common) == null ? void 0 : _a.name);
+    const name = JSON.stringify(obj.common?.name);
     if (this.known.get(id) === name) {
       return;
     }

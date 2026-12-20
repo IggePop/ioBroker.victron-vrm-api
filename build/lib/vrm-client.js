@@ -39,6 +39,9 @@ class VrmApiError extends Error {
     this.errorCode = errorCode;
     this.name = "VrmApiError";
   }
+  status;
+  retryAfter;
+  errorCode;
   /** Token invalid or no access - retrying makes no sense */
   get isAuthError() {
     return this.status === 401 || this.status === 403;
@@ -55,11 +58,11 @@ class VrmClient {
    */
   constructor(token, options = {}) {
     this.token = token;
-    var _a, _b, _c;
-    this.baseUrl = ((_a = options.baseUrl) != null ? _a : VRM_BASE_URL).replace(/\/+$/, "");
-    this.timeout = (_b = options.timeout) != null ? _b : 3e4;
-    this.queue = (_c = options.queue) != null ? _c : new import_request_queue.RequestQueue();
+    this.baseUrl = (options.baseUrl ?? VRM_BASE_URL).replace(/\/+$/, "");
+    this.timeout = options.timeout ?? 3e4;
+    this.queue = options.queue ?? new import_request_queue.RequestQueue();
   }
+  token;
   baseUrl;
   timeout;
   queue;
@@ -75,9 +78,8 @@ class VrmClient {
    * @param idUser - User id from {@link getMe}
    */
   async getInstallations(idUser) {
-    var _a;
     const res = await this.get(`/users/${idUser}/installations`);
-    return (_a = res.records) != null ? _a : [];
+    return res.records ?? [];
   }
   /**
    * Latest values of all data attributes of an installation
@@ -85,11 +87,10 @@ class VrmClient {
    * @param idSite - Installation id
    */
   async getDiagnostics(idSite) {
-    var _a;
     const res = await this.get(`/installations/${idSite}/diagnostics`, {
       count: "1000"
     });
-    return (_a = res.records) != null ? _a : [];
+    return res.records ?? [];
   }
   /**
    * Energy totals for today, week, month and year
@@ -98,12 +99,11 @@ class VrmClient {
    * @param attributeCodes - VRM attribute codes, e.g. "Pc" (PV to consumers)
    */
   async getOverallStats(idSite, attributeCodes) {
-    var _a;
     const res = await this.get(`/installations/${idSite}/overallstats`, {
       type: "custom",
       "attributeCodes[]": attributeCodes
     });
-    return (_a = res.records) != null ? _a : {};
+    return res.records ?? {};
   }
   /**
    * Hourly solar yield and consumption forecast (Wh per hour)
@@ -113,14 +113,13 @@ class VrmClient {
    * @param end - End time in milliseconds
    */
   async getForecast(idSite, start, end) {
-    var _a;
     const res = await this.get(`/installations/${idSite}/stats`, {
       type: "forecast",
       interval: "hours",
       start: String(Math.floor(start / 1e3)),
       end: String(Math.floor(end / 1e3))
     });
-    return (_a = res.records) != null ? _a : {};
+    return res.records ?? {};
   }
   /**
    * Newest entries of the alarm log, active alarms first
@@ -129,12 +128,11 @@ class VrmClient {
    * @param count - Maximum number of entries
    */
   async getAlarmLog(idSite, count) {
-    var _a;
     try {
       const res = await this.get(`/installations/${idSite}/alarm-log`, {
         count: String(count)
       });
-      return (_a = res.records) != null ? _a : [];
+      return res.records ?? [];
     } catch (error) {
       if (error instanceof VrmApiError && error.errorCode === "no_results_found") {
         return [];
@@ -148,9 +146,8 @@ class VrmClient {
    * @param idSite - Installation id
    */
   async getSystemOverview(idSite) {
-    var _a, _b;
     const res = await this.get(`/installations/${idSite}/system-overview`);
-    return (_b = (_a = res.records) == null ? void 0 : _a.devices) != null ? _b : [];
+    return res.records?.devices ?? [];
   }
   /**
    * Generic GET request, `path` is relative to the base URL
@@ -160,7 +157,7 @@ class VrmClient {
    */
   get(path, params) {
     const url = new URL(this.baseUrl + (path.startsWith("/") ? path : `/${path}`));
-    for (const [key, value] of Object.entries(params != null ? params : {})) {
+    for (const [key, value] of Object.entries(params ?? {})) {
       for (const item of Array.isArray(value) ? value : [value]) {
         url.searchParams.append(key, item);
       }
@@ -176,7 +173,6 @@ class VrmClient {
     this.queue.clear();
   }
   async request(url) {
-    var _a, _b;
     const controller = new AbortController();
     this.controllers.add(controller);
     const timer = setTimeout(() => controller.abort(), this.timeout);
@@ -204,7 +200,7 @@ class VrmClient {
       }
       const body = await response.text().catch(() => "");
       throw new VrmApiError(
-        `${url.pathname}: HTTP ${response.status} ${(_a = extractErrorText(body)) != null ? _a : response.statusText}`,
+        `${url.pathname}: HTTP ${response.status} ${extractErrorText(body) ?? response.statusText}`,
         response.status,
         retryAfter,
         extractErrorCode(body)
@@ -213,7 +209,7 @@ class VrmClient {
     const data = await response.json();
     if (data.success === false) {
       throw new VrmApiError(
-        `${url.pathname}: ${JSON.stringify((_b = data.errors) != null ? _b : "request not successful")}`,
+        `${url.pathname}: ${JSON.stringify(data.errors ?? "request not successful")}`,
         void 0,
         void 0,
         data.error_code

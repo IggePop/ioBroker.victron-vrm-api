@@ -25,6 +25,7 @@ class Poller {
   constructor(options) {
     this.options = options;
   }
+  options;
   timer;
   failures = 0;
   stopped = true;
@@ -57,7 +58,6 @@ class Poller {
     this.timer = setTimeout(() => void this.tick(), delay);
   }
   async tick() {
-    var _a, _b;
     this.timer = void 0;
     try {
       await this.options.run();
@@ -65,7 +65,7 @@ class Poller {
     } catch (error) {
       this.failures++;
       if (!this.stopped) {
-        (_b = (_a = this.options).onError) == null ? void 0 : _b.call(_a, error, this.nextDelay());
+        this.options.onError?.(error, this.nextDelay());
       }
     }
     if (!this.stopped) {

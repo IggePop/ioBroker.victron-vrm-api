@@ -33,7 +33,7 @@ function toParam(value) {
   return single(value);
 }
 function parseScriptRequest(message, sites, userId) {
-  const { path: rawPath, params: rawParams } = message != null ? message : {};
+  const { path: rawPath, params: rawParams } = message ?? {};
   if (typeof rawPath !== "string" || rawPath.trim() === "") {
     return { error: 'Missing "path", e.g. { path: "/installations/<idSite>/stats" }' };
   }
@@ -72,6 +72,8 @@ class RateLimiter {
     this.limit = limit;
     this.window = window;
   }
+  limit;
+  window;
   calls = [];
   /**
    * Registers a call if the limit allows it
