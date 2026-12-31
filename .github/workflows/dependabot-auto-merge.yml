@@ -28,7 +28,7 @@ jobs:
                   persist-credentials: false
 
             - name: Merge if the update qualifies
-              uses: actions/github-script@v7
+              uses: actions/github-script@v9
               with:
                   # Personal access token (secret AUTO_MERGE_TOKEN, as Actions and as Dependabot secret):
                   # a merge with the default GITHUB_TOKEN would not start the workflows on main
